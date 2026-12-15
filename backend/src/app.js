@@ -3,6 +3,7 @@ import cors from 'cors';
 import { env } from './config/env.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import authRoutes from './modules/auth/auth.routes.js';
 
 
 export const app = express();
@@ -16,6 +17,8 @@ app.use(express.json({
      limit: '100kb'
  }));
 
+app.use('/api/v1/auth', authRoutes);
+ 
 app.get('/api/v1/health', (req, res) => {
     res.json({ status: 'ok' , uptime: process.uptime() });
 });
