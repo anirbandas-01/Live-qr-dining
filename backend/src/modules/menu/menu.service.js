@@ -1,4 +1,5 @@
 import { query }  from '../../db/pool.js';
+import { httpError } from '../../utils/httpError.js';
 
 export async function getPublicMenu(slug) {
 
@@ -45,9 +46,6 @@ export async function getPublicMenu(slug) {
     return { restaurant, categories };
 }
 
-function httpError(status, code, message) {
-    return Object.assign(new Error(message), { status, code });
-}
 
 export async function listCategories(restaurantId) {
     const { rows } = await query(
