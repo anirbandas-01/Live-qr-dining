@@ -1,5 +1,5 @@
-import { getPublicMenu, listCategories,createCategory,updateCategory,deleteCategory } from "./menu.service.js";
-import {isParamSchema, createCategorySchema, updateCategorySchema} from "./menu.schema.js";
+import { getPublicMenu, listCategories,createCategory,updateCategory,deleteCategory,listItems,createItem,updateItem } from "./menu.service.js";
+import {idParamSchema, createCategorySchema, updateCategorySchema, createItemSchema, updateItemSchema, listItemsQuerySchema} from "./menu.schema.js";
 
 export async function getMenu(req, res) {
     const menu = await getPublicMenu(req.params.slug);
@@ -36,4 +36,23 @@ export async function removeCategory(req, res) {
   const { id } = idParamSchema.parse(req.params);
   await deleteCategory(req.user.restaurantId, id);
   res.status(204).end();
+}
+
+export async function getItems(req, res) {
+    const { categoryId } = listItemsQuerySchema.parse(req.query);
+    const items = await listItems(req.user.restaurantId, categoryId);
+    res.json({ items });
+}
+
+export async function postItem(req, res) {
+  const data = createItemSchema.parse(req.body);
+  const item = await createItem(req.user.restaurantId, data);
+  res.status(201).json({ item });
+}
+
+export async function patchItem(req, res) {
+  const { id } = idParamSchema.parse(req.params);
+  const data = updateItemSchema.parse(req.body);
+  const item = await updateItem(req.user.restaurantId, id , data);
+  res.json({ item });
 }

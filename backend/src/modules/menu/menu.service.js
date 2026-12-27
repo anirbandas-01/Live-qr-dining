@@ -109,3 +109,98 @@ export async function deleteCategory(restaurantId, id) {
     }
     await query('DELETE FROM categories WHERE id = $1', [id]);
 }
+
+
+function toItem(r) {
+    return {
+        id: r.id,
+        categoryId: r.category_id,
+        name: r.name,
+        pricePaise: r.pricePaise,
+        isVeg: r.is_veg,
+        isAvailable: r.is_available,
+        imageUrl: r.image_url,
+    };
+}
+
+
+async function assertCategoryOwned(restaurantId, categoryId) {
+    const {rows} = await query(
+        'SELECT 1 FROM categories WHERE id = $1 AND restaurant_id = $2',
+        [categoryId, restaurantId],
+    );
+    if(rows.length === 0) {
+         throw httpError(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+}
+
+
+export async function listItems(restaurantId, categoryId) {
+    const { rows } = await query(
+      `SELECT m.id, m.category_id, m.name, m.price_paise, m.is_veg, m.is_available, m.image_url
+     FROM menu_items m
+     JOIN categories c ON c.id = m.category_id
+     WHERE c.restaurant_id = $1
+       AND ($2::uuid IS NULL OR m.category_id = $2)
+     ORDER BY c.sort_order, m.name`,
+    [restaurantId, categoryId ?? null],  
+    );
+    return rows.map(toItem);
+}
+
+
+export async function createItem(restaurantId, data) {
+    await assertCategoryOwned(restaurantId, data.categoryId);
+
+    const { rows } = await query(
+        `INSERT INTO menu_items (category_id, name, price_paise, is_veg, is_available, image_url)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, category_id, name, price_paise, is_veg, is_available, image_url`,
+    [
+      data.categoryId,
+      data.name,
+      data.pricePaise,
+      data.isVeg,
+      data.isAvailable,
+      data.imageUrl ?? null,
+    ],
+  );
+  return toItem(rows[0]);
+}
+
+
+export async function updateItem(restaurantId, id, data) {
+    if(data.categoryId) {
+        await assertCategoryOwned(restaurantId, data.categoryId);
+    }
+
+    const { rows } = await query(
+         `UPDATE menu_items m
+     SET category_id  = COALESCE($3, m.category_id),
+         name         = COALESCE($4, m.name),
+         price_paise  = COALESCE($5, m.price_paise),
+         is_veg       = COALESCE($6, m.is_veg),
+         is_available = COALESCE($7, m.is_available),
+         image_url    = CASE WHEN $8 THEN $9 ELSE m.image_url END
+     FROM categories c
+     WHERE m.id = $1
+       AND c.id = m.category_id
+       AND c.restaurant_id = $2
+     RETURNING m.id, m.category_id, m.name, m.price_paise, m.is_veg, m.is_available, m.image_url`,
+    [
+      id,
+      restaurantId,
+      data.categoryId ?? null,
+      data.name ?? null,
+      data.pricePaise ?? null,
+      data.isVeg ?? null,
+      data.isAvailable ?? null,
+      data.imageUrl !== undefined,
+      data.imageUrl ?? null,
+    ],
+    );
+    if (rows.length === 0){
+        throw httpError(404, 'ITEM_NOT_FOUND', 'Menu item not found');
+    }
+    return toItem(rows[0]);
+}
