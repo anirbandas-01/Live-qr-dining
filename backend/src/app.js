@@ -9,6 +9,8 @@ import ownerMenuRoutes from './modules/menu/menu.owner.routes.js';
 import { publicLimiter } from './middleware/rateLimits.js';
 import helmet from 'helmet';
 import { pool } from './db/pool.js';
+import tableRoutes from './modules/tables/tables.routes.js';
+
 
 export const app = express();
 
@@ -26,6 +28,7 @@ app.use(express.json({
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/public',publicLimiter, publicMenuRoutes);
 app.use('/api/v1', ownerMenuRoutes);
+app.use('/api/v1/tables', tableRoutes);
  
 app.get('/api/v1/health', async(req, res) => {
     try{

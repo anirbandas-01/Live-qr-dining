@@ -1,5 +1,5 @@
 import { query }  from '../../db/pool.js';
-import { httpError } from '../../utils/httpError.js';
+import { httpError } from '../../middleware/httpError.js';
 
 export async function getPublicMenu(slug) {
 
